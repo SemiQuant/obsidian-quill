@@ -1,0 +1,40 @@
+{
+  "name": "obsidian-quill",
+  "version": "0.5.0",
+  "description": "Handwriting to text: write and draw in your notes with a pen, stylus or Apple Pencil, then convert the ink to Markdown (lists, tables, math) with on-device OCR or AI: Claude, OpenAI, Gemini or a local model.",
+  "keywords": [
+    "obsidian-plugin",
+    "handwriting",
+    "handwriting-recognition",
+    "handwriting-to-text",
+    "ocr",
+    "pen",
+    "stylus",
+    "apple-pencil",
+    "ink",
+    "drawing",
+    "markdown"
+  ],
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "test": "node --test test/*.test.mjs"
+  },
+  "author": "SemiQuant",
+  "license": "CC-BY-NC-4.0",
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@types/node": "^22.0.0",
+    "builtin-modules": "^4.0.0",
+    "esbuild": "^0.25.0",
+    "obsidian": "^1.8.7",
+    "onnxruntime-node": "^1.31.1",
+    "tslib": "^2.6.0",
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "onnxruntime-web": "^1.31.1",
+    "perfect-freehand": "^1.2.3"
+  }
+}

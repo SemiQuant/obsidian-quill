@@ -1,0 +1,15 @@
+node_modules/
+main.js
+data.json
+.vault-path
+*.log
+.DS_Store
+eval/.cache/
+eval/out/
+__pycache__/
+.claude/
+.git-private/
+eval/
+showcase/*.mp4
+showcase/*.MP4
+showcase/*.mov

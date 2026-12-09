@@ -1,0 +1,176 @@
+.quill-embed {
+	position: relative;
+	margin: 0.5em 0;
+	border-radius: var(--radius-m);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+}
+.quill-embed.is-locked {
+	border-color: transparent;
+}
+.quill-embed.is-locked:hover {
+	border-color: var(--background-modifier-border);
+}
+.quill-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px;
+	padding: 4px 6px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	border-radius: var(--radius-m) var(--radius-m) 0 0;
+	position: sticky;
+	top: 0;
+	z-index: 2;
+}
+.quill-embed.is-locked .quill-toolbar {
+	display: none;
+}
+.quill-btn.is-active {
+	color: var(--text-on-accent);
+	background: var(--interactive-accent);
+}
+.quill-sep {
+	width: 1px;
+	height: 20px;
+	margin: 0 4px;
+	background: var(--background-modifier-border);
+}
+.quill-spacer {
+	flex: 1;
+}
+/* Tablets give buttons wide padding and a fill (".is-tablet button:not(.clickable-icon)"), which hid the color dots: these win over it. */
+.quill-embed .quill-toolbar button.quill-swatch,
+.quill-embed .quill-toolbar button.quill-size {
+	width: 26px;
+	min-width: 26px;
+	height: 26px;
+	min-height: 26px;
+	flex: 0 0 auto;
+	margin: 0;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: transparent;
+	box-shadow: none;
+	border: 2px solid transparent;
+	border-radius: 50%;
+	-webkit-appearance: none;
+	appearance: none;
+}
+.quill-dot {
+	width: 16px;
+	height: 16px;
+	flex: 0 0 auto;
+	border-radius: 50%;
+}
+.quill-embed .quill-toolbar button.quill-swatch.is-active,
+.quill-embed .quill-toolbar button.quill-size.is-active {
+	border-color: var(--interactive-accent);
+}
+.quill-size > div {
+	border-radius: 50%;
+	background: var(--text-normal);
+}
+.quill-convert {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex-direction: row-reverse;
+}
+.quill-convert-icon {
+	display: inline-flex;
+}
+.quill-convert-icon svg {
+	width: 14px;
+	height: 14px;
+}
+.quill-convert.is-busy {
+	opacity: 0.6;
+	cursor: progress;
+}
+.quill-stage {
+	position: relative;
+}
+.quill-canvas {
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+}
+.quill-canvas canvas {
+	position: absolute;
+	left: 0;
+	top: 0;
+	display: block;
+}
+.quill-embed:not(.is-locked) .quill-wet {
+	cursor: crosshair;
+}
+.quill-embed.is-locked .quill-wet {
+	cursor: pointer;
+}
+.quill-hint {
+	position: absolute;
+	inset: 0;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	color: var(--text-faint);
+	pointer-events: none;
+	font-size: var(--font-ui-small);
+}
+.quill-embed.is-locked .quill-hint.is-empty {
+	display: flex;
+}
+.quill-resize {
+	height: 10px;
+	cursor: ns-resize;
+	touch-action: none;
+	border-top: 1px dashed var(--background-modifier-border);
+}
+.quill-embed.is-locked .quill-resize {
+	display: none;
+}
+.quill-error {
+	color: var(--text-error);
+	font-size: var(--font-ui-small);
+	padding: 4px 8px;
+}
+textarea.quill-prompt {
+	width: 100%;
+	min-width: 320px;
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+}
+.quill-support {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
+	margin-bottom: 12px;
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+.quill-bmc {
+	padding: 4px 12px;
+	border-radius: 999px;
+	background: #ffdd00;
+	color: #000 !important;
+	font-weight: 600;
+	text-decoration: none !important;
+	white-space: nowrap;
+}
+
+/* iPad: Obsidian keeps the note editable through CSS even with contenteditable off, so Scribble still typed
+   into it around an open block. While a block is open (editLock.ts), the note is read-only for real. */
+.is-mobile .markdown-source-view.mod-cm6 .cm-editor .cm-content.quill-pen-mode {
+	-webkit-user-modify: read-only !important;
+}
