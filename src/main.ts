@@ -3,15 +3,21 @@ import { findBlocks } from "./blocks";
 import { convertInk } from "./convert";
 import { InkEmbed } from "./embed";
 import { emptyDoc, serialize } from "./format";
-import { DEFAULT_SETTINGS, QuillSettings, QuillSettingTab } from "./settings";
+import { DEFAULT_SETTINGS, ProviderConfig, QuillSettings, QuillSettingTab } from "./settings";
 import { BLOCK, InkType, LEGACY_BLOCK } from "./types";
 import { disposeOcr } from "./ocr/engine";
 import { ICON, registerIcons } from "./icons";
 import { editLockExtension } from "./editLock";
-import { CLIS } from "./cli";
+import { CliId, CLIS } from "./cli";
 import { PROVIDERS } from "./ai";
 
 const LOCAL_PATHS = "quill-cli-paths";
+
+/** data.json as saved: any field may be missing or come from an older version. */
+type StoredSettings = Partial<Omit<QuillSettings, "providers" | "cli">> & {
+	providers?: Partial<Record<string, Partial<ProviderConfig>>>;
+	cli?: { tool?: string; models?: Partial<Record<CliId, string>> };
+};
 
 export default class QuillPlugin extends Plugin {
 	settings!: QuillSettings;
@@ -112,13 +118,13 @@ export default class QuillPlugin extends Plugin {
 		this.registerEvent(this.app.workspace.on("css-change", () => this.embeds.forEach((e) => e.canvas?.refreshTheme())));
 	}
 
-	async onunload() {
-		await Promise.all([...this.embeds].map((e) => e.flush()));
-		await disposeOcr();
+	onunload() {
+		// Obsidian doesn't wait for unload: save open blocks, then free the reader.
+		void Promise.all([...this.embeds].map((e) => e.flush())).then(() => disposeOcr());
 	}
 
 	async loadSettings() {
-		const data = (await this.loadData()) ?? {};
+		const data = ((await this.loadData()) ?? {}) as StoredSettings;
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
 		// Merge per-provider configs so new providers get defaults.
 		this.settings.providers = Object.fromEntries(
@@ -126,9 +132,9 @@ export default class QuillPlugin extends Plugin {
 		) as QuillSettings["providers"];
 		const cli = DEFAULT_SETTINGS.cli;
 		this.settings.cli = {
-			tool: data.cli?.tool in CLIS ? data.cli.tool : cli.tool,
+			tool: data.cli?.tool && data.cli.tool in CLIS ? (data.cli.tool as CliId) : cli.tool,
 			// Program paths differ per computer, so they live in this device's storage, not the synced data.json.
-			paths: { ...cli.paths, ...(this.app.loadLocalStorage(LOCAL_PATHS) ?? {}) },
+			paths: { ...cli.paths, ...((this.app.loadLocalStorage(LOCAL_PATHS) as Partial<Record<CliId, string>> | null) ?? {}) },
 			models: { ...cli.models, ...(data.cli?.models ?? {}) },
 		};
 		if (!(this.settings.mobileProvider in PROVIDERS) || this.settings.mobileProvider === "cli") this.settings.mobileProvider = "builtin";

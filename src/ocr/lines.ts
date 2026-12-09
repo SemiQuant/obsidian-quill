@@ -235,8 +235,8 @@ export function lineRuns(items: Item[], hTyp: number): LineRun[] {
 			if (b.b.x - right(a) > 2.5 * h) break; // sorted by left edge: the rest start further right
 			const dx = midX(b) - midX(a);
 			if (dx <= 0 || Math.abs(b.midY - a.midY) > 0.45 * h + MAX_SLOPE * dx) continue;
-			if (dx < nextDx[i]) (next[i] = j), (nextDx[i] = dx);
-			if (dx < prevDx[j]) (prev[j] = i), (prevDx[j] = dx);
+			if (dx < nextDx[i]) { next[i] = j; nextDx[i] = dx; }
+			if (dx < prevDx[j]) { prev[j] = i; prevDx[j] = dx; }
 		}
 	});
 	next.forEach((j, i) => {
@@ -263,7 +263,7 @@ export function lineRuns(items: Item[], hTyp: number): LineRun[] {
 				const [big, small] = a.items.length >= b.items.length ? [a, b] : [b, a];
 				if (Math.abs(at(big, small.x0) - small.y0) > 0.5 * h) continue;
 				const m = fit([...a.items, ...b.items]);
-				if (m) (runs = runs.filter((r) => r !== a && r !== b).concat(m).sort((p, q) => p.left - q.left)), (merged = true);
+				if (m) { runs = runs.filter((r) => r !== a && r !== b).concat(m).sort((p, q) => p.left - q.left); merged = true; }
 			}
 	}
 	const level = (r: Run) => {
@@ -305,7 +305,7 @@ export function lineRuns(items: Item[], hTyp: number): LineRun[] {
 		took = false;
 		short = short.filter((sr) => {
 			const owner = long.find((r) => reach(r, sr.left, sr.right) && Math.abs(at(r, sr.x0) - sr.y0) <= 0.8 * h);
-			if (owner) (took = true), join(owner, sr.items);
+			if (owner) { took = true; join(owner, sr.items); }
 			return !owner;
 		});
 	}
@@ -322,9 +322,9 @@ export function lineRuns(items: Item[], hTyp: number): LineRun[] {
 			for (const r of owners) {
 				// How far outside the run's letter band (its middle line, half a letter's height either way) the piece lies.
 				const d = Math.max(0, Math.abs(y - at(r, x)) - band.get(r)! / 2);
-				if (reach(r, left, rt) && d <= 0.75 * h && d < bestD) (best = r), (bestD = d);
+				if (reach(r, left, rt) && d <= 0.75 * h && d < bestD) { best = r; bestD = d; }
 			}
-			if (best) (took = true), join(best, piece);
+			if (best) { took = true; join(best, piece); }
 			return !best;
 		});
 	}

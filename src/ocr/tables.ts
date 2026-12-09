@@ -85,7 +85,7 @@ function corners(pts: number[][], eps: number): number[] {
 		for (let k = i + 1; k < j; k++) {
 			const [px, py] = pts[k];
 			const d = L ? Math.abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / L : Math.hypot(px - ax, py - ay);
-			if (d > dmax) (dmax = d), (far = k);
+			if (d > dmax) { dmax = d; far = k; }
 		}
 		if (far >= 0) {
 			keep[far] = 1;
@@ -103,7 +103,7 @@ function fitLine(pts: number[][], i: number, j: number, dir: "h" | "v"): Fit {
 	let n = 0, su = 0, sw = 0, suu = 0, suw = 0, lo = Infinity, hi = -Infinity;
 	for (let k = i; k <= j; k++) {
 		const pu = pts[k][u], pw = pts[k][w];
-		n++, (su += pu), (sw += pw), (suu += pu * pu), (suw += pu * pw);
+		n++; su += pu; sw += pw; suu += pu * pu; suw += pu * pw;
 		lo = Math.min(lo, pu);
 		hi = Math.max(hi, pu);
 	}
@@ -218,7 +218,7 @@ function keepSpanning(hs: Line[], vs: Line[]): [Line[], Line[]] {
 		const h2 = hs.filter((_, k) => sq.h[k][1] - sq.h[k][0] >= SPAN * width);
 		const v2 = vs.filter((_, k) => sq.v[k][1] - sq.v[k][0] >= SPAN * height);
 		if (h2.length === hs.length && v2.length === vs.length) break;
-		(hs = h2), (vs = v2);
+		hs = h2; vs = v2;
 	}
 	return [hs, vs];
 }
@@ -412,7 +412,7 @@ export function tableMembers<T extends Item>(t: Table, items: T[], hTyp: number)
 		let best: T | null = null, bestGap = letterGap;
 		for (const o of clear) {
 			const g = boxGap(it.b, o.b);
-			if (g < bestGap) (bestGap = g), (best = o);
+			if (g < bestGap) { bestGap = g; best = o; }
 		}
 		if (best ? inside.has(best) : depth(it) > 0) inside.add(it);
 	}
@@ -421,7 +421,7 @@ export function tableMembers<T extends Item>(t: Table, items: T[], hTyp: number)
 		for (const it of items) {
 			if (inside.has(it) || depth(it) <= 0 || across(it)) continue;
 			const onLine = [...inside].some((m) => Math.abs(m.midY - it.midY) < 0.5 * hTyp && boxGap(m.b, it.b) < letterGap);
-			if (onLine) (inside.add(it), (grew = true));
+			if (onLine) { inside.add(it); grew = true; }
 		}
 	}
 	return items.filter((it) => inside.has(it));
@@ -590,15 +590,15 @@ function coverage(words: string[], read: string[]): number[] | null {
 	const K = words.length, n = read.length;
 	if (K === n) return words.map(() => 1);
 	if (K > n || !K) return null;
-	const cost: number[][] = Array.from({ length: K + 1 }, () => new Array(n + 1).fill(Infinity));
-	const from: number[][] = Array.from({ length: K + 1 }, () => new Array(n + 1).fill(-1));
+	const cost: number[][] = Array.from({ length: K + 1 }, () => new Array<number>(n + 1).fill(Infinity));
+	const from: number[][] = Array.from({ length: K + 1 }, () => new Array<number>(n + 1).fill(-1));
 	cost[0][0] = 0;
 	for (let k = 1; k <= K; k++)
 		for (let i = k; i <= n - (K - k); i++)
 			for (let j = k - 1; j < i; j++) {
 				if (cost[k - 1][j] === Infinity) continue;
 				const c = cost[k - 1][j] + editDistance(read.slice(j, i).join(""), words[k - 1].replace(/\s/g, ""));
-				if (c < cost[k][i]) (cost[k][i] = c), (from[k][i] = j);
+				if (c < cost[k][i]) { cost[k][i] = c; from[k][i] = j; }
 			}
 	const out: number[] = [];
 	for (let k = K, i = n; k > 0; i = from[k][i], k--) out.unshift(i - from[k][i]);
@@ -649,7 +649,7 @@ export function cellsOfRow(r: RowReading, ink: [number, number][][], hTyp: numbe
 		ink.forEach((spans, c) => {
 			for (const [a, b] of spans) {
 				const e = x < a ? a - x : x > b ? x - b : 0;
-				if (e < d) (d = e), (cell = c);
+				if (e < d) { d = e; cell = c; }
 			}
 		});
 		return { cell, d };
@@ -707,7 +707,7 @@ export function cellsOfRow(r: RowReading, ink: [number, number][][], hTyp: numbe
 		for (const ch of text) {
 			if (!isSpace(ch) && n === cuts[k]) {
 				add(majority(cuts[k - 1], cuts[k]), piece.trim(), idx.slice(cuts[k - 1], cuts[k]), true);
-				(piece = ""), k++;
+				piece = ""; k++;
 			}
 			if (!isSpace(ch)) n++;
 			piece += ch;

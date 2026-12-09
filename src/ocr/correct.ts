@@ -324,7 +324,7 @@ function caseTerm(w: ReadWord, text: string, post: Posteriors): number {
 		const span = w.spans[i + shift];
 		if (o === c || !span) return;
 		let pc = 0, po = 0;
-		for (let t = span[0]; t <= span[1]; t++) (pc = Math.max(pc, post.p(t, c))), (po = Math.max(po, post.p(t, o)));
+		for (let t = span[0]; t <= span[1]; t++) { pc = Math.max(pc, post.p(t, c)); po = Math.max(po, post.p(t, o)); }
 		s += Math.log(pc + CASE_EPS) - Math.log(Math.max(pc, po) + CASE_EPS);
 	});
 	return s;
@@ -451,7 +451,7 @@ function digitSpellings(body: string, ev?: DigitsAt): Spelling[] | null {
 		if (weak && e && !TWIN_DIGIT.has(ch)) ds = digitsFor(ds, e);
 		if (!ds) return null;
 		const unseen = (d: string) => (weak && !(e && e[+d] >= DIGIT_SEEN) ? 1 : 0);
-		outs = outs.flatMap((o) => [...ds!].map((d) => ({ text: o.text + d, unseen: o.unseen + unseen(d) }))).slice(0, MAX_SPELLINGS);
+		outs = outs.flatMap((o) => [...ds].map((d) => ({ text: o.text + d, unseen: o.unseen + unseen(d) }))).slice(0, MAX_SPELLINGS);
 	}
 	return outs;
 }
@@ -473,10 +473,10 @@ interface NumberReading {
  */
 function asNumbers(core: string, allowWeakStart: boolean, ev?: DigitsAt): NumberReading[] {
 	let sign = "", body = core, unit = "", inkUnit = "";
-	if (SIGN.test(body[0] ?? "") && body.length > 1) (sign = "-"), (body = body.slice(1));
+	if (SIGN.test(body[0] ?? "") && body.length > 1) { sign = "-"; body = body.slice(1); }
 	// A degree C read as e (a5e) is still one when a real digit comes before it ("be" is no 6C).
-	if (/^[^cC]+[cC℃]$/.test(body) || /^[^eE]*\d[^eE]*[eE]$/.test(body)) (unit = "C"), (body = body.slice(0, -1));
-	else if (sign && /^\d+(\.\d+)?[Ll]$/.test(body)) (unit = "C"), (inkUnit = body.slice(-1)), (body = body.slice(0, -1));
+	if (/^[^cC]+[cC℃]$/.test(body) || /^[^eE]*\d[^eE]*[eE]$/.test(body)) { unit = "C"; body = body.slice(0, -1); }
+	else if (sign && /^\d+(\.\d+)?[Ll]$/.test(body)) { unit = "C"; inkUnit = body.slice(-1); body = body.slice(0, -1); }
 	if (!body || body.length > 7) return [];
 	// Digits run into a unit letter (45s, 20g, -80l) are a number and its unit, not 455: no reading guesses the digit.
 	if (!unit && /^[\d.,]+[sglhd]$/.test(body)) return [];
@@ -585,13 +585,13 @@ function digitTermReadings(p: Parts, lex: Lexicon): Reading[] {
 	// Every character spelled as a letter, or for a number only its front, before the term's own digits (00600 is OD600).
 	const outs = [...spellFront(core, ""), ...(letters ? [] : [...core].slice(2).flatMap((_, k) => spellFront(core.slice(0, k + 2), core.slice(k + 2))))];
 	const term = (k: string) => lex.lookup(k)?.forms.find((x) => x.replace(/\P{Lu}/gu, "").length >= (letters ? 1 : 2));
-	return outs.flatMap((t) => {
+	return outs.flatMap((t): { text: string; kind: Kind; cost: number }[] => {
 		const exact = term(foldKey(t));
-		if (exact) return [{ text: lead + exact + trail, kind: "id" as Kind, cost: lex.lookup(foldKey(t))!.cost }];
+		if (exact) return [{ text: lead + exact + trail, kind: "id", cost: lex.lookup(foldKey(t))!.cost }];
 		if (!letters || t.length < 3) return [];
 		return lex.near(foldKey(t), 1).flatMap((k) => {
 			const f = term(k);
-			return f && f.length === t.length ? [{ text: lead + f + trail, kind: "word" as Kind, cost: lex.lookup(k)!.cost }] : [];
+			return f && f.length === t.length ? [{ text: lead + f + trail, kind: "word", cost: lex.lookup(k)!.cost }] : [];
 		});
 	});
 }
@@ -822,7 +822,7 @@ function zeroIdReadings(w: ReadWord, p: Parts, post: Posteriors): Reading[] {
 		for (const h of ZERO_HEADS) {
 			const pr = post.p(t, h) + post.p(t, h.toLowerCase());
 			const score = pr * (h === "O" ? ZERO_TWIN : 1);
-			if (pr >= ZERO_HEAD_MIN && score >= best) (best = score), (head = h);
+			if (pr >= ZERO_HEAD_MIN && score >= best) { best = score; head = h; }
 		}
 	return head && ID.test(head + tail) ? [{ text: lead + head + tail + trail, kind: "id", cost: ID_COST }] : [];
 }
@@ -846,7 +846,7 @@ function headIdReadings(w: ReadWord, p: Parts, post: Posteriors, idPlace: boolea
 		pd = Math.max(pd, post.p(t, core[0]));
 		for (const h of heads) {
 			const pr = post.p(t, h) + (CASELESS_SHAPE.test(h.toLowerCase()) ? post.p(t, h.toLowerCase()) : 0);
-			if (pr > pl) (pl = pr), (head = h);
+			if (pr > pl) { pl = pr; head = h; }
 		}
 	}
 	const odds = idPlace ? HEAD_ODDS_ID_PLACE : HEAD_ODDS;
@@ -899,7 +899,7 @@ function callReadings(w: ReadWord, p: Parts, post: Posteriors, place: Place, lex
 	const span = w.spans[p.lead.length];
 	if (p.core !== "2" || !place.last || !span || !(NUMBER.test(before) || before.includes("/") || lex.unit(foldKey(before)))) return [];
 	let pr = 0, pd = 1e-6;
-	for (let t = span[0]; t <= span[1]; t++) (pr = Math.max(pr, post.p(t, "R"))), (pd = Math.max(pd, post.p(t, "2")));
+	for (let t = span[0]; t <= span[1]; t++) { pr = Math.max(pr, post.p(t, "R")); pd = Math.max(pd, post.p(t, "2")); }
 	if (pr < HEAD_ODDS * pd) return [];
 	return [{ text: p.lead + "R" + p.trail, kind: "word", cost: Math.max(0, NUMBER_COST - 2 * TIE_MARGIN - Math.log(pr / (HEAD_ODDS * pd))), ink: w.text }];
 }
@@ -926,7 +926,7 @@ function digitUnitReadings(w: ReadWord, p: Parts, post: Posteriors, place: Place
 		for (let t = span[0]; t <= span[1]; t++) pu = Math.max(pu, post.p(t, u));
 		if (pu < HEAD_ODDS_ID_PLACE * pd) return [];
 		const cost = NUMBER_COST - UNIT_AFTER_NUMBER - 2 * TIE_MARGIN - Math.log(pu / (HEAD_ODDS_ID_PLACE * pd));
-		return [{ text: p.lead + u + p.trail, kind: "unit" as Kind, cost, ink: w.text }];
+		return [{ text: p.lead + u + p.trail, kind: "unit", cost, ink: w.text }];
 	});
 }
 
@@ -1042,7 +1042,7 @@ function midSentenceCase(text: string, w: ReadWord, prev: string | undefined, po
 	if (!e || !e.forms.includes(core.toLowerCase()) || e.forms.some((f) => f[0] !== f[0].toLowerCase())) return text;
 	const [t0, t1] = w.spans[lead.length];
 	let up = 0, lo = 0;
-	for (let t = t0; t <= t1; t++) (up = Math.max(up, post.p(t, core[0]))), (lo = Math.max(lo, post.p(t, core[0].toLowerCase())));
+	for (let t = t0; t <= t1; t++) { up = Math.max(up, post.p(t, core[0])); lo = Math.max(lo, post.p(t, core[0].toLowerCase())); }
 	return lo >= MID_CAPITAL_ODDS * up ? lead + core.toLowerCase() + trail : text;
 }
 
@@ -1077,7 +1077,7 @@ function bestPath(lists: Reading[][], cuts: Set<number>): Reading[] {
 			let top = -Infinity, arg = 0;
 			lists[i - 1].forEach((p, j) => {
 				const s = best[j].score - transition(p, c, cuts.has(i));
-				if (s > top) (top = s), (arg = j);
+				if (s > top) { top = s; arg = j; }
 			});
 			return { score: top + c.fit! - c.cost, back: arg };
 		});
@@ -1085,7 +1085,7 @@ function bestPath(lists: Reading[][], cuts: Set<number>): Reading[] {
 		best = cur;
 	}
 	let j = best.reduce((bi, b, i, arr) => (b.score > arr[bi].score ? i : bi), 0);
-	const chosen: Reading[] = new Array(lists.length);
+	const chosen = new Array<Reading>(lists.length);
 	for (let i = lists.length - 1; i >= 0; i--) {
 		chosen[i] = lists[i][j];
 		if (i > 0) j = backs[i - 1][j];
@@ -1175,7 +1175,7 @@ function cellCuts(words: ReadWord[], breaks: number[] | undefined): Set<number> 
 		for (let i = 1; i < words.length; i++) {
 			const prev = words[i - 1].spans[words[i - 1].spans.length - 1][1];
 			const d = Math.abs((prev + words[i].spans[0][0]) / 2 - t);
-			if (d < dist) (dist = d), (best = i);
+			if (d < dist) { dist = d; best = i; }
 		}
 		cuts.add(best);
 	}

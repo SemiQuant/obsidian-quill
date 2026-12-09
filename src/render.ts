@@ -9,7 +9,7 @@ export function renderPng(strokes: Stroke[]): string {
 	const w = b.w + pad * 2, h = b.h + pad * 2;
 	// Aim for ~1600px on the long edge, never more than 3x or past 2400px.
 	const scale = Math.min(3, 1600 / Math.max(w, h), 2400 / Math.max(w, h));
-	const c = document.createElement("canvas");
+	const c = createEl("canvas");
 	c.width = Math.max(1, Math.round(w * scale));
 	c.height = Math.max(1, Math.round(h * scale));
 	const ctx = c.getContext("2d")!;

@@ -159,13 +159,14 @@ textarea.quill-prompt {
 	color: var(--text-muted);
 	font-size: var(--font-ui-small);
 }
-.quill-bmc {
+.quill-support a.quill-bmc,
+.quill-support a.quill-bmc:hover {
 	padding: 4px 12px;
 	border-radius: 999px;
 	background: #ffdd00;
-	color: #000 !important;
+	color: #000;
 	font-weight: 600;
-	text-decoration: none !important;
+	text-decoration: none;
 	white-space: nowrap;
 }
 

@@ -10,7 +10,6 @@
  * program, the same as typing the command in a terminal.
  */
 import { Platform } from "obsidian";
-import type { ChildProcess } from "child_process";
 
 export type CliId = "claude" | "codex";
 
@@ -51,23 +50,80 @@ const USER_TEXT = "Transcribe this handwriting into Markdown.";
 /* ------------------------------------------------------------------ */
 /* Node access (desktop only)                                          */
 
-type Node = {
-	cp: typeof import("child_process");
-	fs: typeof import("fs");
-	os: typeof import("os");
-	path: typeof import("path");
-};
+// The few Node APIs used here, typed locally: Node's modules exist only in the desktop app, so nothing imports them.
+interface Stream {
+	on(ev: "data", cb: (d: Uint8Array) => void): void;
+	destroy(): void;
+}
+interface ChildProcess {
+	pid?: number;
+	stdout: Stream | null;
+	stderr: Stream | null;
+	stdin: { on(ev: "error", cb: () => void): void; end(data: string): void } | null;
+	on(ev: "error", cb: (e: Error) => void): void;
+	on(ev: "close", cb: (code: number | null) => void): void;
+	kill(signal: string): boolean;
+}
+interface SpawnOptions {
+	cwd?: string;
+	env?: Record<string, string | undefined>;
+	stdio?: string | string[];
+	shell?: boolean;
+	detached?: boolean;
+	windowsHide?: boolean;
+}
+interface Node {
+	cp: { spawn(cmd: string, args: string[], opts: SpawnOptions): ChildProcess };
+	fs: {
+		statSync(p: string): { isFile(): boolean };
+		mkdtempSync(prefix: string): string;
+		rmSync(p: string, opts: { recursive: boolean; force: boolean }): void;
+		writeFileSync(p: string, data: string | Uint8Array): void;
+		readFileSync(p: string, encoding: "utf8"): string;
+	};
+	os: { homedir(): string; tmpdir(): string };
+	path: { join(...parts: string[]): string; basename(p: string): string; isAbsolute(p: string): boolean };
+	process: {
+		platform: string;
+		env: Record<string, string | undefined>;
+		kill(pid: number, signal: string): void;
+	};
+}
 
 function node(): Node {
 	if (!Platform.isDesktopApp) throw new Error("Command-line tools work only in Obsidian on a computer.");
-	// Obsidian desktop provides require; bundling leaves these as runtime requires.
-	const r = (globalThis as unknown as { require: (m: string) => unknown }).require ?? require;
+	// Obsidian desktop provides window.require for Node's built-in modules.
+	const r = (window as unknown as { require?: (m: string) => unknown }).require;
+	if (!r) throw new Error("Command-line tools work only in Obsidian on a computer.");
 	return {
 		cp: r("child_process") as Node["cp"],
 		fs: r("fs") as Node["fs"],
 		os: r("os") as Node["os"],
 		path: r("path") as Node["path"],
+		process: r("process") as Node["process"],
 	};
+}
+
+/** Collects a stream's bytes as UTF-8 text, keeping characters split across chunks whole. */
+function textCollector(cap: number) {
+	const dec = new TextDecoder();
+	let text = "";
+	return {
+		add(d: Uint8Array) {
+			if (text.length < cap) text += dec.decode(d, { stream: true });
+		},
+		get text() {
+			return text;
+		},
+	};
+}
+
+/** base64 to bytes without Node's Buffer. */
+function fromBase64(b64: string): Uint8Array {
+	const bin = atob(b64);
+	const out = new Uint8Array(bin.length);
+	for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+	return out;
 }
 
 /* ------------------------------------------------------------------ */
@@ -101,7 +157,7 @@ export function forgetShellEnv(): void {
 
 /** Run the login shell and read `env -0` between markers; "" after 5 s whatever the shell does. */
 function readShell(shell: string): Promise<string> {
-	const { cp } = node();
+	const { cp, process } = node();
 	return new Promise((resolve) => {
 		let out = "";
 		let done = false;
@@ -124,8 +180,9 @@ function readShell(shell: string): Promise<string> {
 			windowsHide: true,
 		});
 		const timer = window.setTimeout(() => finish(""), 5000);
-		child.stdout?.on("data", (d: Buffer) => {
-			out += d.toString("utf8");
+		const dec = new TextDecoder();
+		child.stdout?.on("data", (d) => {
+			out += dec.decode(d, { stream: true });
 			const m = out.match(/__QUILL_ENV__([\s\S]*)__QUILL_END__/);
 			if (m) finish(m[1]);
 		});
@@ -135,7 +192,7 @@ function readShell(shell: string): Promise<string> {
 }
 
 async function loadShellEnv(): Promise<Record<string, string>> {
-	const { path } = node();
+	const { path, process } = node();
 	const env: Record<string, string> = {};
 	if (process.platform === "win32") return env;
 	const fallback = process.platform === "darwin" ? "/bin/zsh" : "/bin/bash";
@@ -155,7 +212,7 @@ async function loadShellEnv(): Promise<Record<string, string>> {
 
 /** PATH to search: the shell's, Obsidian's own, then the usual install folders. */
 export async function searchPath(): Promise<string> {
-	const { os, path } = node();
+	const { os, path, process } = node();
 	const home = os.homedir();
 	const sep = process.platform === "win32" ? ";" : ":";
 	const parts = [...((await shellEnv()).PATH ?? "").split(sep), ...(process.env.PATH ?? process.env.Path ?? "").split(sep)];
@@ -196,7 +253,7 @@ function expandPath(p: string): string {
 
 /** Full path of the tool's program, or null when it isn't installed. */
 export async function findCli(id: CliId, override = ""): Promise<string | null> {
-	const { fs, path } = node();
+	const { fs, path, process } = node();
 	const exists = (p: string) => {
 		try {
 			return fs.statSync(p).isFile();
@@ -216,7 +273,7 @@ export async function findCli(id: CliId, override = ""): Promise<string | null> 
 
 /** Obsidian installed as a Flatpak can't start programs from the rest of the system. */
 export function inFlatpak(): boolean {
-	return !!process.env.FLATPAK_ID;
+	return !!node().process.env.FLATPAK_ID;
 }
 
 /* ------------------------------------------------------------------ */
@@ -236,7 +293,7 @@ function cmdSafe(arg: string): string {
 
 /** Stop the program and anything it started (a launcher's child holds the output pipes too). */
 function killTree(child: ChildProcess): void {
-	const { cp } = node();
+	const { cp, process } = node();
 	if (!child.pid) return;
 	try {
 		if (process.platform === "win32") cp.spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
@@ -251,7 +308,7 @@ function killTree(child: ChildProcess): void {
 }
 
 async function run(bin: string, args: string[], cwd: string, input: string, signalNote: (s: string) => void): Promise<RunResult> {
-	const { cp } = node();
+	const { cp, process } = node();
 	const env: Record<string, string | undefined> = { ...process.env };
 	for (const k of Object.keys(env)) if (k.toUpperCase() === "PATH") delete env[k]; // Windows spells it Path
 	Object.assign(env, await shellEnv());
@@ -265,18 +322,13 @@ async function run(bin: string, args: string[], cwd: string, input: string, sign
 				? cp.spawn(cmdSafe(bin), args.map(cmdSafe), { cwd, env, shell: true, windowsHide: true })
 				: cp.spawn(bin, args, { cwd, env, windowsHide: true, detached: process.platform !== "win32" });
 		} catch (e) {
-			return reject(e);
+			return reject(e instanceof Error ? e : new Error(String(e)));
 		}
-		let stdout = "";
-		let stderr = "";
+		const stdout = textCollector(5_000_000);
+		const stderr = textCollector(5_000_000);
 		let settled = false;
-		const cap = 5_000_000;
-		child.stdout?.on("data", (d: Buffer) => {
-			if (stdout.length < cap) stdout += d.toString("utf8");
-		});
-		child.stderr?.on("data", (d: Buffer) => {
-			if (stderr.length < cap) stderr += d.toString("utf8");
-		});
+		child.stdout?.on("data", (d) => stdout.add(d));
+		child.stderr?.on("data", (d) => stderr.add(d));
 		const timer = window.setTimeout(() => {
 			if (settled) return;
 			settled = true;
@@ -296,7 +348,7 @@ async function run(bin: string, args: string[], cwd: string, input: string, sign
 			window.clearTimeout(timer);
 			if (settled) return;
 			settled = true;
-			resolve({ code, stdout, stderr });
+			resolve({ code, stdout: stdout.text, stderr: stderr.text });
 		});
 		child.stdin?.on("error", () => {}); // the program may exit before reading everything
 		child.stdin?.end(input);
@@ -325,7 +377,7 @@ function lastLines(s: string, n = 4): string {
 /** Turn a model name into an argument, refusing anything that looks like an option or shell syntax. */
 function modelArg(model: string): string {
 	const m = model.trim();
-	if (!/^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]*$/.test(m)) throw new Error(`"${model}" doesn't look like a model name.`);
+	if (!/^[A-Za-z0-9][A-Za-z0-9._:/@[\]-]*$/.test(m)) throw new Error(`"${model}" doesn't look like a model name.`);
 	return m;
 }
 
@@ -391,11 +443,12 @@ async function runClaude(bin: string, dir: string, o: CliOptions, png: string, o
 
 /** Read Claude Code's stream-json output: the last "result" event holds the answer or the error. */
 export function parseClaude(r: RunResult): string {
-	let result: { subtype?: string; is_error?: boolean; result?: string } | null = null;
+	type Result = { type?: string; subtype?: string; is_error?: boolean; result?: string };
+	let result: Result | null = null;
 	for (const line of r.stdout.split(/\r?\n/)) {
 		if (!line.startsWith("{")) continue;
 		try {
-			const ev = JSON.parse(line);
+			const ev = JSON.parse(line) as Result | null;
 			if (ev?.type === "result") result = ev;
 		} catch {
 			/* not JSON: ignore */
@@ -421,7 +474,7 @@ function fullPrompt(o: CliOptions, extra = ""): string {
 function writePng(dir: string, png: string): string {
 	const { fs, path } = node();
 	const file = path.join(dir, "page.png");
-	fs.writeFileSync(file, Buffer.from(png, "base64"));
+	fs.writeFileSync(file, fromBase64(png));
 	return file;
 }
 
@@ -467,7 +520,7 @@ async function signInState(id: CliId, bin: string, dir: string): Promise<boolean
 			// Exits 0 when signed in; prints JSON with authMethod. Quill reads only the method, never the account.
 			const r = await run(bin, ["auth", "status", "--json"], dir, "", () => {});
 			if (r.code !== 0) return false;
-			const method = String(JSON.parse(r.stdout.slice(r.stdout.indexOf("{")))?.authMethod ?? "");
+			const method = String((JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) as { authMethod?: string } | null)?.authMethod ?? "");
 			if (method === "claude.ai") return "Signed in with a Claude account.";
 			if (/api_key/.test(method)) return "Signed in with an API key (billed per use, not your plan).";
 			return "Signed in.";
@@ -504,14 +557,14 @@ export async function describeCli(id: CliId, override: string): Promise<{ ok: bo
 	return withTempDir(async (dir) => {
 		let text: string;
 		try {
-			const r = await run(bin!, ["--version"], dir, "", () => {});
+			const r = await run(bin, ["--version"], dir, "", () => {});
 			const v = lastLines(r.stdout || r.stderr, 1);
 			if (r.code !== 0) return { ok: false, found: true, text: `Found ${bin}, but it didn't run: ${v}` };
 			text = `Found ${bin}${v ? ` (${v})` : ""}.`;
 		} catch (e) {
 			return { ok: false, found: true, text: `Found ${bin}, but it didn't run: ${(e as Error).message}` };
 		}
-		const signedIn = await signInState(id, bin!, dir);
+		const signedIn = await signInState(id, bin, dir);
 		if (signedIn === false) return { ok: false, found: true, text: `${text} Not signed in. ${info.signIn}` };
 		if (typeof signedIn === "string") text += ` ${signedIn}`;
 		return { ok: true, found: true, text };

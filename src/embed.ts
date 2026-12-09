@@ -37,7 +37,11 @@ export class InkEmbed extends MarkdownRenderChild {
 		return this.canvas!.doc;
 	}
 
-	async onload() {
+	onload() {
+		void this.setup();
+	}
+
+	private async setup() {
 		const root = (this.root = this.containerEl.createDiv({ cls: ["quill-embed", `quill-${this.type}`, "is-locked"] }));
 		// Keep clicks inside the embed away from the Live Preview editor.
 		for (const ev of ["mousedown", "pointerdown", "click"]) root.addEventListener(ev, (e) => e.stopPropagation());

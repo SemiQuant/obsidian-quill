@@ -1,4 +1,4 @@
-import { App, ButtonComponent, Notice, Platform, PluginSettingTab, Setting } from "obsidian";
+import { App, ButtonComponent, Notice, Platform, PluginSettingTab, Setting, requireApiVersion } from "obsidian";
 import { ICON } from "./icons";
 import type QuillPlugin from "./main";
 import { PROVIDERS, ProviderId, activeProvider, makeTestCanvas, providerName, testProvider } from "./ai";
@@ -84,7 +84,7 @@ export class QuillSettingTab extends PluginSettingTab {
 	constructor(app: App, private plugin: QuillPlugin) {
 		super(app, plugin);
 		// For Obsidian versions that show plugin icons in the settings sidebar (1.15 hides them; the ribbon button shows it).
-		this.icon = ICON.logo;
+		if (requireApiVersion("1.11.0")) this.icon = ICON.logo;
 	}
 
 	display(): void {
@@ -132,7 +132,9 @@ export class QuillSettingTab extends PluginSettingTab {
 					try {
 						const out =
 							PROVIDERS[activeProvider(s)].kind === "builtin"
-								? await ocrCanvas(this.app, this.plugin.manifest.dir!, makeTestCanvas(), (m) => b.setButtonText(m.slice(0, 30)))
+								? await ocrCanvas(this.app, this.plugin.manifest.dir!, makeTestCanvas(), (m) => {
+										b.setButtonText(m.slice(0, 30));
+									})
 								: await testProvider(s);
 						new Notice(`Quill: ${providerName(s)} replied: ${out.slice(0, 200)}`, 8000);
 					} catch (e) {
@@ -360,7 +362,7 @@ export class QuillSettingTab extends PluginSettingTab {
 			new Setting(containerEl)
 				.setName(`API key${who}`)
 				.setDesc(
-					`Stored in this vault's .obsidian/plugins/quill/data.json, which syncs with the vault (iCloud included). ${info.keyHint}`
+					`Stored in this vault's ${this.app.vault.configDir}/plugins/quill/data.json, which syncs with the vault (iCloud included). ${info.keyHint}`
 				)
 				.addText((t) => {
 					t.inputEl.type = "password";
@@ -419,7 +421,9 @@ export class QuillSettingTab extends PluginSettingTab {
 			(dl = b).setButtonText("Download now").onClick(async () => {
 				b.setDisabled(true);
 				try {
-					await loadOcr(this.app, dir, (m) => b.setButtonText(m.slice(0, 32)));
+					await loadOcr(this.app, dir, (m) => {
+						b.setButtonText(m.slice(0, 32));
+					});
 					await describe();
 				} catch (e) {
 					status.setDesc(`Failed: ${(e as Error).message}`);

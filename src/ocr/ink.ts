@@ -80,9 +80,9 @@ export function turns(vals: number[], hyst: number): number {
 	let n = 0, dir = 0, ext = vals[0];
 	for (const v of vals) {
 		if (dir === 0) {
-			if (Math.abs(v - ext) > hyst) (dir = Math.sign(v - ext)), (ext = v);
+			if (Math.abs(v - ext) > hyst) { dir = Math.sign(v - ext); ext = v; }
 		} else if ((v - ext) * dir > 0) ext = v;
-		else if (Math.abs(v - ext) > hyst) n++, (dir = -dir), (ext = v);
+		else if (Math.abs(v - ext) > hyst) { n++; dir = -dir; ext = v; }
 	}
 	return n;
 }
@@ -223,11 +223,11 @@ export function pageTilt(items: Item[], hTyp: number): number {
 	const n = Math.min(pts.length, TILT_POINTS), stride = pts.length / n;
 	const xs = new Float64Array(n), ys = new Float64Array(n);
 	let cx = 0, cy = 0;
-	for (const [x, y] of pts) (cx += x / pts.length), (cy += y / pts.length);
+	for (const [x, y] of pts) { cx += x / pts.length; cy += y / pts.length; }
 	let reach = 0;
 	for (let i = 0; i < n; i++) {
 		const [x, y] = pts[Math.floor(i * stride)];
-		(xs[i] = x - cx), (ys[i] = y - cy);
+		xs[i] = x - cx; ys[i] = y - cy;
 		reach = Math.max(reach, Math.hypot(xs[i], ys[i]));
 	}
 	const bin = 0.25 * hTyp;
@@ -235,7 +235,7 @@ export function pageTilt(items: Item[], hTyp: number): number {
 	let best = 0, top = level;
 	const tryAngle = (deg: number) => {
 		const v = profileSharpness(xs, ys, (deg * Math.PI) / 180, bin, reach);
-		if (v > top) (top = v), (best = deg);
+		if (v > top) { top = v; best = deg; }
 	};
 	for (let d = -8; d <= 8; d += 0.5) tryAngle(d);
 	const coarse = best;
@@ -260,7 +260,7 @@ export function lineSlope(strokes: Stroke[], hTyp: number): { slope: number; gai
 	// A long line is thinned evenly, like a page in the tilt search.
 	const pts = all.length <= 3000 ? all : all.filter((_, i) => i % Math.ceil(all.length / 3000) === 0);
 	let cx = 0, cy = 0;
-	for (const [x, y] of pts) (cx += x / pts.length), (cy += y / pts.length);
+	for (const [x, y] of pts) { cx += x / pts.length; cy += y / pts.length; }
 	const xs = new Float64Array(pts.length), ys = new Float64Array(pts.length);
 	let reach = 0;
 	pts.forEach(([x, y], i) => ((xs[i] = x - cx), (ys[i] = y - cy), (reach = Math.max(reach, Math.hypot(xs[i], ys[i])))));
@@ -269,7 +269,7 @@ export function lineSlope(strokes: Stroke[], hTyp: number): { slope: number; gai
 	let best = 0, top = level;
 	const tryAngle = (deg: number) => {
 		const v = profileSharpness(xs, ys, (deg * Math.PI) / 180, bin, reach);
-		if (v > top) (top = v), (best = deg);
+		if (v > top) { top = v; best = deg; }
 	};
 	for (let d = -10; d <= 10; d += 0.5) tryAngle(d);
 	const coarse = best;
@@ -289,7 +289,7 @@ export function lineSlope(strokes: Stroke[], hTyp: number): { slope: number; gai
  */
 export function inkCoreHeight(strokes: Stroke[]): number {
 	let y0 = Infinity, y1 = -Infinity;
-	for (const s of strokes) for (const [, y] of s.points) (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+	for (const s of strokes) for (const [, y] of s.points) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
 	if (!(y1 > y0)) return 0;
 	const BINS = 128, step = (y1 - y0) / BINS;
 	const mass = new Float64Array(BINS);

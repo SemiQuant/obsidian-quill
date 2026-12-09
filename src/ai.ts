@@ -105,9 +105,9 @@ export function providerName(settings: QuillSettings): string {
 function errorFrom(res: RequestUrlResponse, label: string): Error {
 	let msg = `HTTP ${res.status}`;
 	try {
-		const j = res.json;
-		msg = j?.error?.message ?? j?.error ?? j?.message ?? msg;
-		if (typeof msg !== "string") msg = JSON.stringify(msg);
+		const j = res.json as { error?: { message?: string } | string; message?: string } | null;
+		const m: unknown = (typeof j?.error === "object" ? j.error.message : undefined) ?? j?.error ?? j?.message ?? msg;
+		msg = typeof m === "string" ? m : JSON.stringify(m);
 	} catch {
 		if (res.text) msg = res.text.slice(0, 300);
 	}
@@ -158,7 +158,7 @@ export async function transcribe(settings: QuillSettings, pngBase64: string, onP
 			}),
 		});
 		if (res.status >= 400) throw errorFrom(res, info.label);
-		const blocks = (res.json?.content ?? []) as { type: string; text?: string }[];
+		const blocks = ((res.json as { content?: { type: string; text?: string }[] } | null)?.content ?? []);
 		return blocks.filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
 	}
 
@@ -180,7 +180,7 @@ export async function transcribe(settings: QuillSettings, pngBase64: string, onP
 			}),
 		});
 		if (res.status >= 400) throw errorFrom(res, info.label);
-		const parts = (res.json?.candidates?.[0]?.content?.parts ?? []) as { text?: string }[];
+		const parts = (res.json as { candidates?: { content?: { parts?: { text?: string }[] } }[] } | null)?.candidates?.[0]?.content?.parts ?? [];
 		return parts.map((p) => p.text ?? "").join("");
 	}
 
@@ -213,7 +213,7 @@ export async function transcribe(settings: QuillSettings, pngBase64: string, onP
 		}),
 	});
 	if (res.status >= 400) throw errorFrom(res, info.label);
-	const content = res.json?.choices?.[0]?.message?.content;
+	const content = (res.json as { choices?: { message?: { content?: string | { text?: string }[] } }[] } | null)?.choices?.[0]?.message?.content;
 	if (Array.isArray(content)) return content.map((c: { text?: string }) => c.text ?? "").join("");
 	return String(content ?? "");
 }
@@ -228,7 +228,7 @@ export function cleanMarkdown(s: string): string {
 
 /** A small typed "Hello 42" image for testing a provider. */
 export function makeTestCanvas(): HTMLCanvasElement {
-	const c = document.createElement("canvas");
+	const c = createEl("canvas");
 	c.width = 480;
 	c.height = 160;
 	const ctx = c.getContext("2d")!;

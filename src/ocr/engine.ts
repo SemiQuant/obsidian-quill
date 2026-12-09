@@ -29,17 +29,17 @@ import {
 	wasmUrl,
 } from "./assets";
 import { inkToMarkdown, LayoutHints } from "./layout";
-import { CanvasLike, OcrRuntime, Recognizer, parseDict } from "./recognizer";
+import { OcrRuntime, Recognizer, parseDict } from "./recognizer";
 
 const browserRuntime: OcrRuntime = {
 	createCanvas: (w, h) => {
-		const c = document.createElement("canvas");
+		const c = createEl("canvas");
 		c.width = w;
 		c.height = h;
-		return c as unknown as CanvasLike;
+		return c;
 	},
-	Path2D: Path2D as unknown as OcrRuntime["Path2D"],
-	Tensor: ort.Tensor as unknown as OcrRuntime["Tensor"],
+	Path2D: Path2D,
+	Tensor: ort.Tensor,
 };
 
 const ORT_VERSION = ort.env.versions.web ?? "unknown";
@@ -219,7 +219,7 @@ async function cleanUpOldVersions(app: App, a: Assets, version: string): Promise
 		const now = Date.now();
 		const keep = [a.model, a.dict, a.wasm].map((p) => p.slice(a.dir.length + 1));
 		const markPath = `${a.dir}/${markName(version)}`;
-		const own: UsageMark | null = (await ex.exists(markPath)) ? JSON.parse(await ex.read(markPath)) : null;
+		const own: UsageMark | null = (await ex.exists(markPath)) ? (JSON.parse(await ex.read(markPath)) as UsageMark) : null;
 		// Refresh the mark at most daily, so it does not churn the sync.
 		if (!own || now - own.lastUsed > 24 * 3600 * 1000 || own.files.join() !== keep.join())
 			await ex.write(markPath, JSON.stringify({ version, files: keep, lastUsed: now } satisfies UsageMark));
@@ -274,5 +274,5 @@ export async function ocrConvert(
 
 /** Read a ready-made image (used by "Test"). */
 export async function ocrCanvas(app: App, pluginDir: string, c: HTMLCanvasElement, onProgress?: Progress): Promise<string> {
-	return (await (await loadOcr(app, pluginDir, onProgress)).canvas(c as unknown as CanvasLike)).text;
+	return (await (await loadOcr(app, pluginDir, onProgress)).canvas(c)).text;
 }

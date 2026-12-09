@@ -13,7 +13,7 @@ export interface Ctx2D {
 	fillRect(x: number, y: number, w: number, h: number): void;
 	setTransform(a: number, b: number, c: number, d: number, e: number, f: number): void;
 	fill(path: never): void;
-	drawImage(...args: never[]): void;
+	drawImage(image: unknown, ...coords: number[]): void;
 	getImageData(x: number, y: number, w: number, h: number): { data: ArrayLike<number> };
 }
 export interface CanvasLike {
@@ -178,7 +178,7 @@ interface RawRead {
  */
 export function coreHeight(strokes: Stroke[]): number {
 	let y0 = Infinity, y1 = -Infinity;
-	for (const s of strokes) for (const [, y] of s.points) (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+	for (const s of strokes) for (const [, y] of s.points) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
 	if (!(y1 > y0)) return 0;
 	// Ink length per height band; each pen segment spreads its length over the bands it crosses, so sparse input (a mouse) weighs like dense input.
 	const BINS = 256, step = (y1 - y0) / BINS;
@@ -214,7 +214,7 @@ export function penForReading(strokes: Stroke[]): Stroke[] {
 	if (strokes.length < 2) return strokes;
 	const size = [...strokes.map((s) => s.size)].sort((a, b) => a - b)[strokes.length >> 1];
 	let y0 = Infinity, y1 = -Infinity;
-	for (const s of strokes) for (const [, y] of s.points) (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+	for (const s of strokes) for (const [, y] of s.points) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
 	if (!(size > 0) || !(y1 - y0 >= PEN_MIN_INK * size)) return strokes;
 	const core = coreHeight(strokes);
 	if (!(core > 0)) return strokes;
@@ -239,7 +239,7 @@ export function splitAtGaps(strokes: Stroke[], maxW: number): Stroke[][] {
 			if (k > 0 && it.b.x > reach) {
 				const w = it.b.x - reach, at = (reach + it.b.x) / 2;
 				const balanced = at - x0 >= (x1 - x0) / 4 && x1 - at >= (x1 - x0) / 4;
-				if ((balanced && !bestBalanced) || (balanced === bestBalanced && w > bestW)) (best = k), (bestW = w), (bestBalanced = balanced);
+				if ((balanced && !bestBalanced) || (balanced === bestBalanced && w > bestW)) { best = k; bestW = w; bestBalanced = balanced; }
 			}
 			reach = Math.max(reach, it.b.x + it.b.w);
 		});
@@ -334,7 +334,7 @@ export class Recognizer {
 		if (!b) return null;
 		const { W } = this.draw(pen, this.place(b, INK_H, X_SQUEEZE), b.w);
 		const out = this.rt.createCanvas(W, H);
-		(out.getContext("2d")!.drawImage as (...a: unknown[]) => void)(this.surface, 0, 0, W, H, 0, 0, W, H);
+		out.getContext("2d")!.drawImage(this.surface, 0, 0, W, H, 0, 0, W, H);
 		return out;
 	}
 
@@ -407,7 +407,7 @@ export class Recognizer {
 			const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min(MAX_SCALE, INK_H / h), kx = k * X_SQUEEZE;
 			const W = Math.min(MAX_W, Math.max(32, Math.round(w * kx) + 2 * PAD));
 			const { c: src, ctx } = this.canvasFor(W);
-			(ctx.drawImage as (...a: unknown[]) => void)(c, x0, y0, w, h, PAD, (H - h * k) / 2, w * kx, h * k);
+			ctx.drawImage(c, x0, y0, w, h, PAD, (H - h * k) / 2, w * kx, h * k);
 			return this.finish(await this.runModel(src, W, (px) => x0 + (px - PAD) / kx), {}, true);
 		});
 	}
@@ -469,7 +469,7 @@ export class Recognizer {
 			if (bi !== 0 && bi !== prev) {
 				if (prev !== 0) touching++;
 				chars.push({ c: this.groupChar[bi], p: best, t0: t, t1: t });
-			} else if (bi !== 0 && last) (last.p = Math.max(last.p, best)), (last.t1 = t);
+			} else if (bi !== 0 && last) { last.p = Math.max(last.p, best); last.t1 = t; }
 			prev = bi;
 		}
 		return { chars, P, T, frameX, crowding: chars.length ? touching / chars.length : 0 };
@@ -577,7 +577,7 @@ export function parseDict(yml: string): string[] {
 		if (!m) break;
 		let c = m[1];
 		if (/^'.*'$/.test(c)) c = c.slice(1, -1).replace(/''/g, "'");
-		else if (/^".*"$/.test(c)) c = JSON.parse(c);
+		else if (/^".*"$/.test(c)) c = JSON.parse(c) as string;
 		dict.push(c);
 	}
 	dict.push(" "); // Paddle appends the space class

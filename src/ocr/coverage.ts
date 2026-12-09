@@ -167,7 +167,7 @@ export function hatching<T extends Item>(items: T[], h: number): T[][] {
 				const n = crossings(group[k].s, o.s, 0.1 * h);
 				if (!n) continue;
 				if (!group.includes(o) || group.indexOf(o) > k) crossed += n;
-				if (!seen.has(o)) seen.add(o), group.push(o);
+				if (!seen.has(o)) { seen.add(o); group.push(o); }
 			}
 		if (group.length >= 6 && crossed >= 6) out.push(group);
 	}
@@ -327,14 +327,14 @@ export function fixChars(text: string, chars: RecChar[], fix: (i: number) => str
 	let cur = "", out = "";
 	chars.forEach((c, i) => {
 		if (/\s/.test(c.c)) {
-			if (cur) raw.push(cur), fixed.push(out);
+			if (cur) { raw.push(cur); fixed.push(out); }
 			cur = out = "";
 			return;
 		}
 		cur += c.c;
 		out += fix(i) ?? c.c;
 	});
-	if (cur) raw.push(cur), fixed.push(out);
+	if (cur) { raw.push(cur); fixed.push(out); }
 	const words = text.split(" ");
 	raw.forEach((w, k) => {
 		if (w === fixed[k]) return;
@@ -379,7 +379,7 @@ function loopOf(s: Item["s"], close: number, min: number): Box | null {
 		for (let j = pts.length - 1; j > i + 4; j--) {
 			if (Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]) > close) continue;
 			let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-			for (let k = i; k <= j; k++) (x0 = Math.min(x0, pts[k][0])), (y0 = Math.min(y0, pts[k][1])), (x1 = Math.max(x1, pts[k][0])), (y1 = Math.max(y1, pts[k][1]));
+			for (let k = i; k <= j; k++) { x0 = Math.min(x0, pts[k][0]); y0 = Math.min(y0, pts[k][1]); x1 = Math.max(x1, pts[k][0]); y1 = Math.max(y1, pts[k][1]); }
 			if (x1 - x0 >= min && y1 - y0 >= min && (!best || (x1 - x0) * (y1 - y0) > best.w * best.h)) best = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 			break;
 		}
@@ -454,7 +454,7 @@ export function letterAsDigit(c: string, glyph: Item[], line: Item[], read: RecC
 /** The band of heights holding half of the strokes' ink (by pen-path length): [top, bottom], or null. */
 function inkBand(strokes: Item["s"][]): [number, number] | null {
 	let y0 = Infinity, y1 = -Infinity;
-	for (const s of strokes) for (const [, y] of s.points) (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+	for (const s of strokes) for (const [, y] of s.points) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
 	if (!(y1 > y0)) return null;
 	const BINS = 64, step = (y1 - y0) / BINS;
 	const mass = new Float64Array(BINS);

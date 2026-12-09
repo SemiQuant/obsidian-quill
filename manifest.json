@@ -1,7 +1,7 @@
 {
   "id": "quill",
   "name": "Quill",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "minAppVersion": "1.8.7",
   "description": "Handwriting to text: write and draw in your notes with a pen, stylus or Apple Pencil, then convert the ink to Markdown (lists, tables, math) with on-device OCR or AI: Claude, OpenAI, Gemini or a local model.",
   "author": "SemiQuant",

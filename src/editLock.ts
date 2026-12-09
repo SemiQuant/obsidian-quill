@@ -56,7 +56,7 @@ export function holdEditor(el: HTMLElement, who: object): () => void {
 		}
 		// Put the keyboard away; once more after the tap that opened the block has finished, in case it focused the note.
 		const blur = () => {
-			const a = document.activeElement;
+			const a = activeDocument.activeElement;
 			if (a instanceof HTMLElement && view.dom.contains(a)) a.blur();
 		};
 		blur();
@@ -66,8 +66,8 @@ export function holdEditor(el: HTMLElement, who: object): () => void {
 	return () => {
 		if (released) return;
 		released = true;
-		set!.delete(who);
-		if (set!.size > 0) return;
+		set.delete(who);
+		if (set.size > 0) return;
 		view.dom.removeEventListener("beforeinput", refuse, true);
 		for (const el of inerted.get(view) ?? []) el.inert = false;
 		inerted.delete(view);

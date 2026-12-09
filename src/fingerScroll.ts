@@ -52,7 +52,7 @@ export class FingerScroll {
 	}
 
 	stop(): void {
-		if (this.frame) cancelAnimationFrame(this.frame);
+		if (this.frame) window.cancelAnimationFrame(this.frame);
 		this.frame = 0;
 	}
 
@@ -69,9 +69,9 @@ export class FingerScroll {
 			el.scrollTop -= this.v * dt;
 			this.v *= Math.pow(0.95, dt / 16);
 			// Stop when slow, or when the note can't scroll further that way.
-			this.frame = Math.abs(this.v) > 0.02 && el.scrollTop !== before ? requestAnimationFrame(step) : 0;
+			this.frame = Math.abs(this.v) > 0.02 && el.scrollTop !== before ? window.requestAnimationFrame(step) : 0;
 		};
-		this.frame = requestAnimationFrame(step);
+		this.frame = window.requestAnimationFrame(step);
 	}
 }
 
@@ -81,5 +81,5 @@ function scrollContainer(el: HTMLElement): HTMLElement | null {
 		const oy = getComputedStyle(p).overflowY;
 		if ((oy === "auto" || oy === "scroll") && p.scrollHeight > p.clientHeight) return p;
 	}
-	return (document.scrollingElement as HTMLElement | null) ?? null;
+	return (activeDocument.scrollingElement as HTMLElement | null) ?? null;
 }

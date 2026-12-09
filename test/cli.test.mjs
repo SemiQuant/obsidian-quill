@@ -18,7 +18,8 @@ await esbuild.build({
 	platform: "node",
 	outfile: out,
 	logLevel: "silent",
-	banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' },
+	// Obsidian desktop exposes Node's require on window.
+	banner: { js: 'import { createRequire } from "node:module"; window.require = createRequire(import.meta.url);' },
 	plugins: [
 		{
 			name: "obsidian-stub",
