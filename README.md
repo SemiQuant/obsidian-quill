@@ -70,6 +70,7 @@ Turn on **Pen only** (default) so only the pen writes: a finger dragged over an 
 
 - iPad: while a block is open, the rest of the note is read-only and the keyboard stays away, so Scribble can't turn your strokes into typed text. Lock the block to type in the note again; Scribble then works there as usual. To have the ink replaced by text when you finish, set "Where converted text goes" to "Replace the handwriting block" and turn on "Convert when locking". The built-in reader needs iPadOS 16.4 or later.
 - Android: a stylus such as the S Pen works the same way, and its side button erases. The built-in reader needs Android System WebView 91 or later; if Convert says the device lacks WebAssembly SIMD, update Android System WebView from the Play Store.
+- E-ink tablets (Boox and similar): turn on **E-ink mode** so the ink being written follows the pen tip without smoothing lag. Most of the remaining delay is the screen refresh: in the tablet's per-app settings, set Obsidian's refresh mode to Fast or Ultrafast.
 - On older systems, use a cloud model.
 
 ## Develop

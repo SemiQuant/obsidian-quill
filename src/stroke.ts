@@ -3,13 +3,14 @@ import { Stroke } from "./types";
 
 const pathCache = new WeakMap<Stroke, string>();
 
-function outline(s: Stroke): number[][] {
+function outline(s: Stroke, fast = false): number[][] {
 	const hl = s.tool === "highlighter";
 	return getStroke(s.points, {
 		size: s.size,
 		thinning: hl ? 0 : 0.6,
 		smoothing: 0.5,
-		streamline: 0.45,
+		// streamline pulls the drawn line behind the pen tip; fast (e-ink) live ink skips it
+		streamline: fast ? 0 : 0.45,
 		simulatePressure: !hl && !!s.sim,
 		start: { taper: 0, cap: true },
 		end: { taper: 0, cap: true },
@@ -29,9 +30,12 @@ function toSvgPath(pts: number[][]): string {
 	return d.trim() + "Z";
 }
 
-/** SVG path data for a committed stroke (cached). Pass live=true for a stroke still being drawn. */
-export function strokePath(s: Stroke, live = false): string {
-	if (live) return toSvgPath(outline(s));
+/**
+ * SVG path data for a committed stroke (cached). Pass live=true for a stroke still being drawn,
+ * and fast=true to draw it without trailing smoothing (e-ink).
+ */
+export function strokePath(s: Stroke, live = false, fast = false): string {
+	if (live) return toSvgPath(outline(s, fast));
 	let d = pathCache.get(s);
 	if (d === undefined) {
 		d = toSvgPath(outline(s));

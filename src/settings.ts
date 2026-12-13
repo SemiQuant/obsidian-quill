@@ -34,6 +34,7 @@ export interface QuillSettings {
 	writingFolder: string;
 	drawingFolder: string;
 	penOnly: boolean;
+	eInk: boolean;
 	bufferLines: number;
 	penColor: string;
 	penSize: number;
@@ -71,6 +72,7 @@ export const DEFAULT_SETTINGS: QuillSettings = {
 	writingFolder: "Ink/Writing",
 	drawingFolder: "Ink/Drawing",
 	penOnly: true,
+	eInk: false,
 	bufferLines: 3,
 	penColor: "auto",
 	penSize: 2,
@@ -182,6 +184,17 @@ export class QuillSettingTab extends PluginSettingTab {
 			.addToggle((t) =>
 				t.setValue(s.penOnly).onChange(async (v) => {
 					s.penOnly = v;
+					await save();
+					this.plugin.refreshEmbeds();
+				})
+			);
+
+		new Setting(containerEl)
+			.setName("E-ink mode")
+			.setDesc("For e-ink tablets such as Boox. Ink being written follows the pen tip with no smoothing lag and draws slightly ahead of it. Strokes are smoothed as usual when the pen lifts. On Boox, also set Obsidian's refresh mode to Fast or Ultrafast.")
+			.addToggle((t) =>
+				t.setValue(s.eInk).onChange(async (v) => {
+					s.eInk = v;
 					await save();
 					this.plugin.refreshEmbeds();
 				})

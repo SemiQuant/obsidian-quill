@@ -79,6 +79,7 @@ export class InkEmbed extends MarkdownRenderChild {
 			{
 				penOnly: s.penOnly,
 				bufferLines: s.bufferLines,
+				eInk: s.eInk,
 				onChange: () => this.markDirty(),
 				onViewChange: () => this.markDirty(),
 			},
@@ -130,7 +131,7 @@ export class InkEmbed extends MarkdownRenderChild {
 
 	applySettings() {
 		const s = this.plugin.settings;
-		this.canvas?.setOptions({ penOnly: s.penOnly, bufferLines: s.bufferLines });
+		this.canvas?.setOptions({ penOnly: s.penOnly, bufferLines: s.bufferLines, eInk: s.eInk });
 		if (this.canvas?.autoGrow()) this.markDirty();
 	}
 

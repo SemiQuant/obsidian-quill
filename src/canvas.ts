@@ -5,6 +5,8 @@ import { InkDoc, InkTool, LINE_H, MIN_LINES, Stroke, Tool } from "./types";
 export interface CanvasOptions {
 	penOnly: boolean;
 	bufferLines: number;
+	/** E-ink: live ink follows the pen tip with no smoothing lag, plus predicted points */
+	eInk: boolean;
 	/** Strokes changed (debounced save + undo-worthy) */
 	onChange: () => void;
 	/** Viewport or embed size changed (save, no undo) */
@@ -37,6 +39,8 @@ export class InkCanvas {
 	private activeType = "";
 	private lastClient: { x: number; y: number } | null = null;
 	private current: Stroke | null = null;
+	/** Predicted pen points drawn ahead of the live stroke (e-ink), never saved */
+	private predicted: [number, number, number][] = [];
 	private lasso: [number, number][] = [];
 	private moveStart: [number, number] = [0, 0];
 	private moveDelta: [number, number] = [0, 0];
@@ -183,7 +187,7 @@ export class InkCanvas {
 	private drawStroke(ctx: CanvasRenderingContext2D, s: Stroke, live = false) {
 		ctx.globalAlpha = s.tool === "highlighter" ? 0.35 : 1;
 		ctx.fillStyle = this.resolve(s.color);
-		ctx.fill(new Path2D(strokePath(s, live)));
+		ctx.fill(new Path2D(strokePath(s, live, live && this.opts.eInk)));
 		ctx.globalAlpha = 1;
 	}
 
@@ -216,7 +220,10 @@ export class InkCanvas {
 		ctx.clearRect(0, 0, this.wet.width, this.wet.height);
 		this.applyTransform(ctx);
 		const lw = 1.5 / this.k;
-		if (this.current) this.drawStroke(ctx, this.current, true);
+		if (this.current) {
+			const s = this.predicted.length ? { ...this.current, points: [...this.current.points, ...this.predicted] } : this.current;
+			this.drawStroke(ctx, s, true);
+		}
 		if (this.lasso.length > 1) {
 			ctx.strokeStyle = this.accent;
 			ctx.lineWidth = lw;
@@ -253,8 +260,7 @@ export class InkCanvas {
 		return { x: b.x - pad, y: b.y - pad, w: b.w + 2 * pad, h: b.h + 2 * pad };
 	}
 
-	private toLogical(e: PointerEvent): [number, number, number] {
-		const r = this.wet.getBoundingClientRect();
+	private toLogical(e: PointerEvent, r = this.wet.getBoundingClientRect()): [number, number, number] {
 		const sx = e.clientX - r.left;
 		const sy = e.clientY - r.top;
 		const p = e.pointerType === "pen" ? e.pressure || 0.5 : 0.5;
@@ -365,8 +371,9 @@ export class InkCanvas {
 		this.lastClient = { x: e.clientX, y: e.clientY };
 		const coalesced = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
 		const events = coalesced.length ? coalesced : [e];
+		const r = this.wet.getBoundingClientRect();
 		for (const ev of events) {
-			const [x, y, p] = this.toLogical(ev);
+			const [x, y, p] = this.toLogical(ev, r);
 			if (this.mode === "draw" && this.current) {
 				const last = this.current.points[this.current.points.length - 1];
 				if (Math.hypot(last[0] - x, last[1] - y) * this.k < 0.5) continue;
@@ -378,6 +385,10 @@ export class InkCanvas {
 			} else if (this.mode === "move") {
 				this.moveDelta = [x - this.moveStart[0], y - this.moveStart[1]];
 			}
+		}
+		this.predicted = [];
+		if (this.opts.eInk && this.mode === "draw" && typeof e.getPredictedEvents === "function") {
+			for (const ev of e.getPredictedEvents()) this.predicted.push(this.toLogical(ev, r));
 		}
 		this.redrawWet();
 	};
@@ -392,6 +403,7 @@ export class InkCanvas {
 		}
 		if (e.pointerId !== this.activeId) return;
 		this.activeId = null;
+		this.predicted = [];
 		const mode = this.mode;
 		this.mode = null;
 

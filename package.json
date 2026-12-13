@@ -1,6 +1,6 @@
 {
   "name": "obsidian-quill",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Handwriting to text: write and draw in your notes with a pen, stylus or Apple Pencil, then convert the ink to Markdown (lists, tables, math) with on-device OCR or AI: Claude, OpenAI, Gemini or a local model.",
   "keywords": [
     "obsidian-plugin",
